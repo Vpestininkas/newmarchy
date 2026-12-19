@@ -3,6 +3,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
+import Quickshell.Networking
 import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
@@ -436,15 +437,31 @@ Panel {
     root.retryDelayMs = Math.min(root.retryDelayMs * 2, 30 * 60 * 1000);
   }
 
+  // Fetch again whatever failed: the release notes, or the omarchy.org post.
+  function retryFailed() {
+    if (root.fetchedAt === 0 || root.errorText !== "")
+      root.fetchReleases(true);
+    else if (root.newsUrl !== "" && root.newsFetchedUrl === "")
+      root.rebuildNotes();
+  }
+
   Timer {
     id: retryTimer
 
-    onTriggered: {
-      if (root.fetchedAt === 0 || root.errorText !== "")
-        root.fetchReleases(true);
-      else if (root.newsUrl !== "" && root.newsFetchedUrl === "")
-        root.rebuildNotes();
-    }
+    onTriggered: root.retryFailed()
+  }
+
+  // Fetch the moment NetworkManager reports full internet connectivity, as
+  // the stock update widget does, so a login or wake before Wi-Fi is up
+  // doesn't wait out the retry. The timed retry stays for a GitHub that
+  // fails while the network is up.
+  readonly property bool online: Networking.connectivity === NetworkConnectivity.Full
+  onOnlineChanged: {
+    if (!root.online)
+      return;
+    retryTimer.stop();
+    root.retryFailed();
+    root.fetchReleases(false);
   }
 
   Process {
