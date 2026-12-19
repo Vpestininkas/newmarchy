@@ -16,12 +16,12 @@ Panel {
   ipcTarget: "yamz8.newmarchy"
   manageIpc: false
 
-  // On the bar only while the release you run has items left to see, and
-  // while the panel is open, so ticking the last item doesn't pull the
-  // panel's anchor away.
-  visible: root.unseen > 0 || root.opened
-  implicitWidth: visible ? barButton.implicitWidth : 0
-  implicitHeight: visible ? barButton.implicitHeight : 0
+  // Off the bar once every item is seen; it returns with the next release's
+  // notes. Kept while the panel is open, so ticking the last item doesn't
+  // pull the panel's anchor out from under it.
+  visible: root.opened || !(root.counts.total > 0 && root.unseen === 0)
+  implicitWidth: barButton.implicitWidth
+  implicitHeight: barButton.implicitHeight
 
   // A "new" box (U+F0394, Material Design Icons) from the configured Nerd
   // Font, so it stays monochrome and theme-tinted. No other widget uses it.
